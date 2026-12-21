@@ -11,8 +11,10 @@ RUN pip install -r requirements.txt "psycopg[binary]>=3.2"
 
 COPY app ./app
 
-# Run as a non-root user
-RUN useradd --create-home appuser
+# Run as a non-root user. The default SQLite database lives in /app/data, which that user owns;
+# set DATABASE_URL to PostgreSQL (see docker-compose.yml) for real deployments.
+RUN useradd --create-home appuser && mkdir /app/data && chown appuser /app/data
+ENV DATABASE_URL=sqlite:////app/data/support_agent.db
 USER appuser
 
 EXPOSE 8000
