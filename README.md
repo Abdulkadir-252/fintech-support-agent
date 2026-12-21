@@ -4,7 +4,7 @@ An AI customer-support agent for a digital banking and investing app. It answers
 
 Built with **Python, FastAPI, SQLAlchemy, PostgreSQL/SQLite, and the Claude API (tool use)**, with tests, Docker and GitHub Actions CI.
 
-![CI](https://github.com/YOUR-USERNAME/fintech-support-agent/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/Abdulkadir-252/fintech-support-agent/actions/workflows/ci.yml/badge.svg)
 
 ## What it does
 
