@@ -1,0 +1,14 @@
+# Render Blueprint: one free web service built from the Dockerfile. Create it with New > Blueprint.
+# The demo uses SQLite inside the container, re-seeded on every start.
+services:
+  - type: web
+    name: fintech-support-agent
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: ANTHROPIC_API_KEY
+        sync: false # optional: without it the dashboard works but the AI agent replies that it isn't configured
