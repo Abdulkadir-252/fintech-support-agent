@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Annotated, Any
 
 import anthropic
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -31,6 +31,30 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Fintech Support Agent", version="1.0.0", lifespan=lifespan)
+
+# Security headers on every response. The demo page loads only its own inline script and style;
+# the interactive API docs (/docs, /redoc) load Swagger from a CDN, so they skip the content policy.
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+}
+CSP = (
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; "
+    "form-action 'self'; object-src 'none'"
+)
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.update(SECURITY_HEADERS)
+    if not request.url.path.startswith(("/docs", "/redoc")):
+        response.headers["Content-Security-Policy"] = CSP
+    return response
 
 # In-memory conversation store: {(customer_id, conversation_id): messages}.
 # Fine for a demo; in production this would live in Redis or the database.
