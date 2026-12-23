@@ -91,13 +91,36 @@ def test_ai_service_down_returns_503_and_keeps_history_clean(client):
     assert main._conversations[(1, "c1")] == []
 
 
-def test_missing_credentials_returns_clear_503(client):
+def test_without_credentials_the_built_in_rules_answer(client):
     def no_creds(**_):
         raise TypeError("Could not resolve authentication method. Expected one of api_key ...")
 
     client.fake.beta.messages.create = no_creds
+    r = client.post("/chat", json={"message": "What is my balance?"}, headers={"X-Customer-Id": "1"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["demo"] is True
+    assert "12,450.75 TRY" in body["reply"]
+    assert [m["role"] for m in main._conversations[(1, body["conversation_id"])]] == ["user", "assistant"]
+
+
+def test_a_rejected_key_is_an_error_not_a_demo(client):
+    import anthropic
+    import httpx
+
+    def rejected(**_):
+        request = httpx.Request("POST", "https://api.anthropic.com")
+        raise anthropic.AuthenticationError("bad key", response=httpx.Response(401, request=request), body=None)
+
+    client.fake.beta.messages.create = rejected
     r = client.post("/chat", json={"message": "hi"}, headers={"X-Customer-Id": "1"})
-    assert r.status_code == 503 and "not configured" in r.json()["detail"]
+    assert r.status_code == 503 and "API key" in r.json()["detail"]
+
+
+def test_claude_answers_are_not_marked_as_demo(client):
+    client.fake.beta.messages.responses.append(response("end_turn", text("Hi!")))
+    r = client.post("/chat", json={"message": "hi"}, headers={"X-Customer-Id": "1"})
+    assert r.json()["demo"] is False
 
 
 def test_index_page_is_served(client):

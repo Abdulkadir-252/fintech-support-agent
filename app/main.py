@@ -15,13 +15,14 @@ from sqlalchemy.orm import Session
 
 from app.agent import SupportAgent, build_default_agent
 from app.db import get_db
+from app.demo_agent import DEMO_MODEL, DemoAgent
 from app.models import Card, Customer, PendingAction
 from app.seed import init_db
 from app.tools import make_context
 
 STATIC = Path(__file__).resolve().parent / "static"
 MAX_CONVERSATIONS = 1000
-NOT_CONFIGURED = "The AI service is not configured: set ANTHROPIC_API_KEY (see README)."
+BAD_KEY = "The AI service rejected its API key. Check ANTHROPIC_API_KEY (see README)."
 
 
 @asynccontextmanager
@@ -112,6 +113,7 @@ class ChatResponse(BaseModel):
     stop_reason: str
     tool_calls: list[ToolCallOut]
     pending_actions: list[PendingActionOut]
+    demo: bool = False  # True when the built-in rules answered because no API credentials are set
 
 
 # ------------------------------------------------------------------ routes
@@ -122,7 +124,17 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/", include_in_schema=False)
+@app.get("/icon.svg", include_in_schema=False)
+def icon() -> FileResponse:
+    return FileResponse(STATIC / "icon.svg", media_type="image/svg+xml")
+
+
+@app.get("/preview.jpg", include_in_schema=False)
+def preview() -> FileResponse:
+    return FileResponse(STATIC / "preview.jpg", media_type="image/jpeg")
+
+
+@app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
 def index() -> FileResponse:
     return FileResponse(STATIC / "index.html")
 
@@ -158,13 +170,13 @@ def chat(
         raise HTTPException(status_code=503, detail="The AI service is unreachable. Please try again.")
     except anthropic.AuthenticationError:
         messages.pop()
-        raise HTTPException(status_code=503, detail=NOT_CONFIGURED)
+        raise HTTPException(status_code=503, detail=BAD_KEY)
     except TypeError as exc:
         # The SDK raises TypeError when no credentials are set at all.
         if "authentication method" not in str(exc):
             raise
-        messages.pop()
-        raise HTTPException(status_code=503, detail=NOT_CONFIGURED)
+        # Then a few fixed rules answer instead, and the page says so.
+        result = DemoAgent().run(messages, make_context(db, customer.id))
     except anthropic.APIStatusError as exc:
         messages.pop()
         raise HTTPException(status_code=502, detail=f"The AI service returned an error ({exc.status_code}).")
@@ -179,6 +191,7 @@ def chat(
         stop_reason=result.stop_reason,
         tool_calls=[ToolCallOut(name=r.name, input=r.input, is_error=r.is_error) for r in result.tool_calls],
         pending_actions=_pending(db, customer.id),
+        demo=result.model == DEMO_MODEL,
     )
 
 

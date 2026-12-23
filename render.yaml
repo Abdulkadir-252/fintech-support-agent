@@ -11,4 +11,4 @@ services:
       - key: PORT
         value: "8000"
       - key: ANTHROPIC_API_KEY
-        sync: false # optional: without it the dashboard works but the AI agent replies that it isn't configured
+        sync: false # optional: without it, simple built-in rules answer instead of Claude

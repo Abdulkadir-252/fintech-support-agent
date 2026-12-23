@@ -6,6 +6,10 @@ Built with **Python, FastAPI, SQLAlchemy, PostgreSQL/SQLite, and the Claude API 
 
 ![CI](https://github.com/Abdulkadir-252/fintech-support-agent/actions/workflows/ci.yml/badge.svg)
 
+**Live demo:** https://fintech-support-agent.onrender.com (free hosting: the first visit after a quiet spell takes about a minute)
+
+The live demo has no API key, so a small set of built-in rules (`app/demo_agent.py`) answers common questions with the same tools and the same safety checks. The page says when that is happening. With a key, Claude answers.
+
 ## What it does
 
 ```
@@ -53,7 +57,7 @@ Requires Python 3.12.
 python -m venv .venv
 .venv\Scripts\activate            # Windows  (macOS/Linux: source .venv/bin/activate)
 pip install -r requirements-dev.txt
-pytest -q                         # 32 tests, no API key needed
+pytest -q                         # 58 tests, no API key needed
 ```
 
 To chat with the real agent, give it Claude credentials:
@@ -85,6 +89,7 @@ docker compose up --build
 | `tests/test_tools.py` | Data isolation between customers, freeze needs confirmation, error handling |
 | `tests/test_agent.py` | Tool loop, parallel tool calls, refusal, `max_tokens`, schema-failure retry, step limit |
 | `tests/test_api.py` | Full freeze flow over HTTP, ownership checks, conversation isolation, AI-service outages |
+| `tests/test_demo_agent.py` | Built-in rules: intents in English and Turkish, data isolation, freeze needs confirmation |
 | `tests/test_knowledge.py` | Help-center search ranking |
 
 ## Ideas for next steps
